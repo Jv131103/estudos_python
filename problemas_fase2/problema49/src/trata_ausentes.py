@@ -45,6 +45,74 @@ def preencher_ausentes(valores, media):
     return lista
 
 
+# Técnica de tratar nulos por coluna
+# Contagem
+def contar_ausentes_por_coluna(registros):
+    esperado = {'cpu', 'temperatura'}
+
+    for d in registros:
+        if d.keys() != esperado:
+            raise KeyError("Esperado apenas as chaves 'cpu' e 'temperatura'")
+
+    contador = {"cpu": 0, "temperatura": 0}
+
+    for registro in registros:
+        for chave, valor in registro.items():
+            if valor is None:
+                contador[chave] += 1
+
+    return contador
+
+
+# ajustar média por coluna
+def ajustar_media_cpu(registros_treino):
+    valores_cpu = []
+    for resgistro in registros_treino:
+        valores_cpu.append(resgistro['cpu'])
+
+    return ajustar_media_ausentes(valores_cpu)
+
+
+# preencher média cpu por coluna
+def preencher_cpu_ausente(registros, media_cpu):
+    lista = []
+
+    for registro in registros:
+        copia = registro.copy()
+        if copia["cpu"] is None:
+            copia['cpu'] = media_cpu
+
+        lista.append(copia)
+
+    return lista
+
+
+# Selecionar registros com temperatura conhecida
+def selecionar_registros_rotulados(registros):
+    resultados = []
+
+    for registro in registros:
+        if registro["temperatura"] is not None:
+            copia = registro.copy()
+            resultados.append(copia)
+
+    return resultados
+
+
+def converter_para_pares(registros):
+    pares = []
+
+    for registro in registros:
+        cpu, temperatura = registro["cpu"], registro["temperatura"]
+
+        if cpu is None or temperatura is None:
+            raise ValueError(f"Existe nulo: {cpu=} | {temperatura=}")
+
+        pares.append((cpu, temperatura))
+
+    return pares
+
+
 if __name__ == "__main__":
     import pytest
 
@@ -132,4 +200,140 @@ if __name__ == "__main__":
 
     assert dados_teste_preenchidos == [
         31, 35.2, 39, 35.2
+    ]
+
+    dados = [
+        {"cpu": 20, "temperatura": 30},
+        {"cpu": 40, "temperatura": None},
+        {"cpu": None, "temperatura": 38},
+        {"cpu": 80, "temperatura": 45}
+    ]
+
+    resultado = contar_ausentes_por_coluna(dados)
+
+    assert resultado == {"cpu": 1, "temperatura": 1}
+
+    dados_treino = [
+        {"cpu": 20, "temperatura": 34},
+        {"cpu": None, "temperatura": 38},
+        {"cpu": 60, "temperatura": 46}
+    ]
+
+    media_cpu = ajustar_media_cpu(dados_treino)
+
+    assert media_cpu == 40.0
+
+    dados_teste = [
+        {"cpu": 30, "temperatura": 35},
+        {"cpu": None, "temperatura": 38},
+        {"cpu": 70, "temperatura": None}
+    ]
+
+    resultado = preencher_cpu_ausente(dados_teste, 40.0)
+
+    assert resultado == [
+        {"cpu": 30, "temperatura": 35},
+        {"cpu": 40.0, "temperatura": 38},
+        {"cpu": 70, "temperatura": None}
+    ]
+
+    assert dados_teste[1]["cpu"] is None
+
+    dados_treino = [
+        {"cpu": 20, "temperatura": 34},
+        {"cpu": None, "temperatura": 38},
+        {"cpu": 60, "temperatura": 46}
+    ]
+
+    dados_teste = [
+        {"cpu": 90, "temperatura": 48},
+        {"cpu": None, "temperatura": 42},
+        {"cpu": 100, "temperatura": None}
+    ]
+
+    media_cpu = ajustar_media_cpu(dados_treino)
+    dados_cpu_preenchidos = preencher_cpu_ausente(dados_teste, media_cpu)
+
+    assert media_cpu == 40.0
+
+    assert dados_cpu_preenchidos == [
+        {"cpu": 90, "temperatura": 48},
+        {"cpu": 40.0, "temperatura": 42},
+        {"cpu": 100, "temperatura": None}
+    ]
+
+    assert dados_teste[1]["cpu"] is None
+    assert dados_teste[2]["temperatura"] is None
+
+    dados = [
+        {"cpu": 20, "temperatura": 34},
+        {"cpu": 40, "temperatura": None},
+        {"cpu": None, "temperatura": 46},
+        {"cpu": 80, "temperatura": 50}
+    ]
+
+    resultado = selecionar_registros_rotulados(dados)
+
+    assert resultado == [
+        {"cpu": 20, "temperatura": 34},
+        {"cpu": None, "temperatura": 46},
+        {"cpu": 80, "temperatura": 50}
+    ]
+
+    assert len(dados) == 4
+
+    dados_preparados = [
+        {"cpu": 20, "temperatura": 34},
+        {"cpu": 40.0, "temperatura": 38},
+        {"cpu": 60, "temperatura": 46}
+    ]
+
+    resultado = converter_para_pares(dados_preparados)
+
+    assert resultado == [
+        (20, 34),
+        (40.0, 38),
+        (60, 46)
+    ]
+
+    with pytest.raises(ValueError):
+        converter_para_pares([
+            {"cpu": None, "temperatura": 38}
+        ])
+
+    dados_treino = [
+        {"cpu": 20, "temperatura": 34},
+        {"cpu": None, "temperatura": 38},
+        {"cpu": 60, "temperatura": 46},
+        {"cpu": 80, "temperatura": None}
+    ]
+
+    dados_teste = [
+        {"cpu": 90, "temperatura": 48},
+        {"cpu": None, "temperatura": 42},
+        {"cpu": 100, "temperatura": None}
+    ]
+
+    treino_rotulado = selecionar_registros_rotulados(dados_treino)
+    teste_rotulado = selecionar_registros_rotulados(dados_teste)
+
+    media_cpu = ajustar_media_cpu(treino_rotulado)
+
+    treino_rotulado_tabelado = preencher_cpu_ausente(treino_rotulado, media_cpu)
+    teste_rotulado_tabelado = preencher_cpu_ausente(teste_rotulado, media_cpu)
+
+    pares_treino = converter_para_pares(treino_rotulado_tabelado)
+    pares_teste = converter_para_pares(teste_rotulado_tabelado)
+
+    assert media_cpu == 40.0
+
+    assert pares_treino == [
+        (20, 34),
+        (40.0, 38),
+        (60, 46)
+    ]
+
+    assert pares_teste == [
+        (90, 48),
+        (40.0, 42)
     ]

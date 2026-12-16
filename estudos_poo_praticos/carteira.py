@@ -52,78 +52,125 @@ class ClienteComFalha(Cliente):
         raise RuntimeError("Falha simulada")
 
 
-ana = Cliente("Ana", 100)
-print(ana.saldo)
-ana.receber_creditos(20)
-assert ana.saldo == 120
-try:
-    ana.receber_creditos(True)
-except TypeError as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um TypeError")
-assert ana.saldo == 120
-try:
-    ana.utilizar_creditos(0)
-except ValueError as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um ValueError")
-assert ana.saldo == 120
-ana.utilizar_creditos(40)
-print(ana.saldo)
-ana.utilizar_creditos(60)
-print(ana.saldo)
-try:
-    ana.utilizar_creditos(-5)
-    print(ana.saldo)
-except ValueError as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um ValueError")
-try:
-    ana.utilizar_creditos(True)
-    print(ana.saldo)
-except TypeError as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um TypeError")
-try:
-    ana.utilizar_creditos(150)
-    print(ana.saldo)
-except ValueError as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um ValueError")
+class ClienteComFalhaDepois(Cliente):
+    def receber_creditos(self, quantidade):
+        super().receber_creditos(quantidade)
+        raise RuntimeError("Falha depois do recebimento")
 
-ana.receber_creditos(100)
 
-bruno = Cliente("Bruno", 50)
-ana.transferir(bruno, 30)
-print(ana.saldo)
-print(bruno.saldo)
-try:
-    ana.transferir(bruno, 200)
-except (ValueError, TypeError) as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um TypeError ou um ValueError")
-try:
-    ana.transferir(bruno, -5)
-except (ValueError, TypeError) as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um TypeError ou um ValueError")
-try:
-    ana.transferir(ana, 30)
-except (ValueError, TypeError) as e:
-    print(e)
-else:
-    raise AssertionError("Era esperado um TypeError ou um ValueError")
-marcio = ClienteComFalha("Márcio", 1000)
-try:
-    ana.transferir(marcio, 30)
-except RuntimeError as erro:
-    print(erro)
-else:
-    raise AssertionError("Era esperado um RuntimeError")
+def testes1():
+    ana = Cliente("Ana", 100)
+    print(ana.saldo)
+    ana.receber_creditos(20)
+    assert ana.saldo == 120
+    try:
+        ana.receber_creditos(True)
+    except TypeError as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um TypeError")
+    assert ana.saldo == 120
+    try:
+        ana.utilizar_creditos(0)
+    except ValueError as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um ValueError")
+    assert ana.saldo == 120
+    ana.utilizar_creditos(40)
+    print(ana.saldo)
+    ana.utilizar_creditos(60)
+    print(ana.saldo)
+    try:
+        ana.utilizar_creditos(-5)
+        print(ana.saldo)
+    except ValueError as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um ValueError")
+    try:
+        ana.utilizar_creditos(True)
+        print(ana.saldo)
+    except TypeError as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um TypeError")
+    try:
+        ana.utilizar_creditos(150)
+        print(ana.saldo)
+    except ValueError as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um ValueError")
+
+    ana.receber_creditos(100)
+
+    bruno = Cliente("Bruno", 50)
+    ana.transferir(bruno, 30)
+    print(ana.saldo)
+    print(bruno.saldo)
+    try:
+        ana.transferir(bruno, 200)
+    except (ValueError, TypeError) as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um TypeError ou um ValueError")
+    try:
+        ana.transferir(bruno, -5)
+    except (ValueError, TypeError) as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um TypeError ou um ValueError")
+    try:
+        ana.transferir(ana, 30)
+    except (ValueError, TypeError) as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um TypeError ou um ValueError")
+    marcio = ClienteComFalha("Márcio", 1000)
+    try:
+        ana.transferir(marcio, 30)
+    except RuntimeError as erro:
+        print(erro)
+    else:
+        raise AssertionError("Era esperado um RuntimeError")
+
+
+def teste2():
+    ana = Cliente("Ana", 100)
+    bruno = Cliente("Bruno", 50)
+
+    soma_original_ana_bruno = ana.saldo + bruno.saldo
+
+    ana.transferir(bruno, 30)
+
+    soma_pos_tranferencia_ana_bruno = ana.saldo + bruno.saldo
+
+    assert soma_original_ana_bruno == soma_pos_tranferencia_ana_bruno
+
+    try:
+        ana.transferir(bruno, 200)
+    except ValueError as e:
+        print(e)
+    else:
+        raise AssertionError("Era esperado um ValueError")
+
+
+def teste3():
+    ana = Cliente("Ana", 100)
+    bruno = ClienteComFalhaDepois("Bruno", 50)
+    try:
+        ana.transferir(bruno, 30)
+    except RuntimeError as erro:
+        print(erro)
+    else:
+        raise AssertionError("Era esperado um RuntimeError")
+
+    print("Saldo Ana:", ana.saldo)
+    print("Saldo Bruno:", bruno.saldo)
+    print("Total:", ana.saldo + bruno.saldo)
+
+    assert ana.saldo + bruno.saldo == 150
+
+
+teste3()
